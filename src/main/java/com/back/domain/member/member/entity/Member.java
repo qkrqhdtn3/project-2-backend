@@ -1,16 +1,19 @@
 package com.back.domain.member.member.entity;
 
 import com.back.domain.member.member.enums.Role;
+import com.back.domain.member.reputation.entity.Reputation;
+import com.back.domain.member.reputation.entity.ReputationEvent;
+import com.back.domain.member.review.entity.Review;
 import com.back.global.exception.ServiceException;
 import com.back.global.jpa.entity.BaseEntity;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
-import org.jspecify.annotations.Nullable;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
@@ -18,6 +21,7 @@ import java.util.UUID;
 
 @Entity
 @Getter
+@Setter
 @Table(name = "users")
 @NoArgsConstructor
 public class Member extends BaseEntity {
@@ -29,7 +33,7 @@ public class Member extends BaseEntity {
     @Column(unique = true)
     private String nickname;
 
-    private Boolean isActive;
+    private boolean active;
 
     @Column(unique = true)
     private String apiKey;
@@ -42,10 +46,16 @@ public class Member extends BaseEntity {
     @OneToMany(mappedBy = "member", fetch = FetchType.LAZY)
     private List<ReputationEvent> reputationEvents;
 
+    @OneToMany(mappedBy = "member", fetch = FetchType.LAZY)
+    private List<Review> reviews;
+
     @Setter
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private Role role;
+
+    @Column(nullable = true)
+    private LocalDateTime suspendAt;  // 정지 시각
 
     public Member(int id, String username, String name, Role role) {
         setId(id);
@@ -62,7 +72,7 @@ public class Member extends BaseEntity {
         this.username = username;
         this.password = password;
         this.nickname = nickname;
-        this.isActive = true;
+        this.active = true;
         this.apiKey = UUID.randomUUID().toString();
         this.profileImgUrl = profileImgUrl;
         setRole(Role.USER);
@@ -122,5 +132,19 @@ public class Member extends BaseEntity {
     public void modify(String nickname, String profileImgUrl) {
         this.nickname = nickname;
         this.profileImgUrl = profileImgUrl;
+    }
+
+    public void suspend() {
+        this.active = false;
+        this.suspendAt = LocalDateTime.now();
+    }
+
+    public void release() {
+        this.active = true;
+        this.suspendAt = null;
+    }
+
+    public boolean getActive() {
+        return active;
     }
 }

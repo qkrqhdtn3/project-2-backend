@@ -25,12 +25,29 @@ import static org.springframework.security.config.http.SessionCreationPolicy.STA
 public class SecurityConfig {
     private final CustomAuthenticationFilter customAuthenticationFilter;
     private final AuthenticationSuccessHandler customOAuth2LoginSuccessHandler;
+    private final CustomOAuth2AuthorizationRequestResolver customOAuth2AuthorizationRequestResolver;
 
     @Bean
     public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
         http
                 .authorizeHttpRequests(
                         auth -> auth
+                                .requestMatchers(
+                                        "/api/*/members/login",
+                                        "/api/*/members/logout"
+                                ).permitAll()
+                                .requestMatchers(
+                                        HttpMethod.POST,
+                                        "/api/*/members"
+                                ).permitAll()
+                                .requestMatchers(
+                                        HttpMethod.GET,
+                                        "/api/auctions/**",
+                                        "/api/*/posts/**",
+                                        "/api/*/search"
+                                ).permitAll()
+                                .requestMatchers("/api/auctions/**").authenticated()
+                                .requestMatchers("/api/*/**").authenticated()
                                 .requestMatchers("/ws/**").permitAll()
                                 .requestMatchers(HttpMethod.POST, "/api/chat/send").authenticated()
                                 .requestMatchers(HttpMethod.POST, "/api/chat/room").authenticated()
@@ -49,10 +66,13 @@ public class SecurityConfig {
                 .logout(AbstractHttpConfigurer::disable)
                 .httpBasic(AbstractHttpConfigurer::disable)
                 .sessionManagement(sessionManagement -> sessionManagement.sessionCreationPolicy(STATELESS))
-                .oauth2Login(oauth2Login ->
-                        oauth2Login.successHandler(customOAuth2LoginSuccessHandler)
-                                .failureHandler((request, response, exception) -> exception.printStackTrace()))
-                .addFilterBefore(customAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
+                .oauth2Login(oauth2Login -> oauth2Login
+                        .successHandler(customOAuth2LoginSuccessHandler)
+                        .authorizationEndpoint(
+                                authorizationEndpoint -> authorizationEndpoint
+                                        .authorizationRequestResolver(customOAuth2AuthorizationRequestResolver)
+                        )
+                ).addFilterBefore(customAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
                 .exceptionHandling(
                         exceptionHandling -> exceptionHandling
                                 .authenticationEntryPoint(
