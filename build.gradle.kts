@@ -52,6 +52,7 @@ dependencies {
     implementation("org.springframework.boot:spring-boot-starter-websocket")
     // OAuth
     implementation("org.springframework.boot:spring-boot-starter-oauth2-client")
+    implementation("io.github.cdimascio:dotenv-java:3.0.0")
 }
 
 tasks.withType<Test> {
